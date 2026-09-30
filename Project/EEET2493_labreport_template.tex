@@ -1,0 +1,265 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{float}
+
+\graphicspath{{images/}{./}}
+
+\begin{document}
+
+\title{Predictive Modeling and Unsupervised Clustering of University Students' Mental Health Profiles Using Supervised Learning and Deep Neural Networks}
+
+\author{\IEEEauthorblockN{Mohammed Sabbir Ahmed (24141020), Sadia Sunjana Shashee (22201656)}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering, BRAC University, Dhaka, Bangladesh}\\
+Course: CSE422 (Artificial Intelligence)}
+}
+
+\maketitle
+
+\begin{abstract}
+Mental health deterioration among university students has been one of the critical challenges around the world. Academic pressure, competitive performance metrics, socio-economic burdens etc. have collectively made this a growing concern. In this study, we propose a comprehensive machine learning and deep learning framework to predict and cluster depression severity among tertiary students. We are using a dataset of 1,977 university students containing standardized psychometric assessments (GAD-7 for anxiety, PSS-10 for perceived stress, and PHQ-9 for depression) alongside demographic indicators to design an end-to-end analytical pipeline. After performing EDA, handling missing values, removing duplicates, and applying pipeline-based Z-score feature scaling, we trained and compared six supervised models: Neural Network (MLP), Logistic Regression, Random Forest, Decision Tree, KNN, and Naive Bayes. $K$-Means ($k=3$) was evaluated for exploratory grouping, identifying clusters that correspond to different severity profiles, though a relatively low Silhouette score (0.1074) indicates notable cluster overlap. Our results show that Logistic Regression achieved 97.47\% test accuracy and 0.9666 macro $F_1$-score, closely followed by the MLP Neural Network at 91.65\% accuracy.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Mental Health Prediction, Depression Severity, Neural Networks, Multi-Layer Perceptron, Supervised Classification, $K$-Means Clustering, PHQ-9, GAD-7, PSS-10.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Depression and anxiety are among the most important barriers to academic performance, psychosocial functioning, and general health in college students [1]. Going to college brings a lot of challenges: a more difficult workload, competition for grades, money problems and lifestyle changes. Clinical screening tools such as the Patient Health Questionnaire-9 (PHQ-9), Generalized Anxiety Disorder-7 (GAD-7) and Perceived Stress Scale (PSS-10) provide validated assessment of psychological distress, but the manual assessment and diagnostic delays impede timely support [2--4].
+
+The machine learning (ML) and deep learning (DL) paradigms provide strong tools for automatically modelling complex behavioural interactions, detecting high-risk individuals and helping the university administration deliver proactive mental health care.
+
+\subsection{Project Aim and Scope}
+In this project, our goal is to build and compare multiple supervised classification models along with unsupervised clustering to predict how severe a student's depression is. We use demographic information (age, gender, CGPA, etc.) and individual survey responses from GAD-7, PSS-10, and PHQ-9 questionnaires as our input features, and treat the depression severity level as the target variable for multi-class classification.
+
+\subsection{Target Feature Formulation}
+The target variable is the discrete multi-class feature \textbf{\texttt{Depression\_Tier}}, derived from the PHQ-9 score-based severity categorization used in the dataset:
+\begin{itemize}
+    \item \textbf{Minimal / None}: Minimal or no depressive symptoms.
+    \item \textbf{Mild}: Mild depressive symptom severity.
+    \item \textbf{Moderate}: Moderate depressive symptom severity.
+    \item \textbf{Moderately Severe}: Moderately severe depressive symptom severity.
+    \item \textbf{Severe}: Severe depressive symptom severity.
+\end{itemize}
+
+\section{Dataset Description}
+The project employs a structured university student dataset containing $N = 1,977$ responses across 37 raw features.
+
+\subsection{Feature Taxonomy and Types}
+The dataset features are categorized into four distinct groups:
+\begin{enumerate}
+    \item \textbf{Demographic and Academic Attributes (5 features)}:
+    \begin{itemize}
+        \item \texttt{Age}: Ordinal categorical feature represented using age brackets, including Below 18, 18--22, 23--26, 27--30, and Above 30.
+        \item \texttt{Gender}: Nominal categorical feature (Male, Female, Prefer not to say).
+        \item \texttt{Academic Year}: Ordinal progress indicator (1st Year to Graduated).
+        \item \texttt{Current CGPA}: Ordinal performance tiers (Below 2.50 to 3.80--4.00).
+        \item \texttt{Scholarship / Waiver}: Binary indicator of tuition assistance.
+    \end{itemize}
+    \item \textbf{GAD-7 Anxiety Scale (7 items)}: Discrete integer Likert items measuring frequency of anxiety, uncontrollable worry, trouble relaxing, restlessness, and fear.
+    \item \textbf{PSS-10 Perceived Stress Scale (10 items)}: Discrete integer Likert items evaluating feelings of loss of control, academic overload, anger, and coping capability.
+    \item \textbf{PHQ-9 Depression Scale (9 items)}: Discrete integer Likert items capturing anhedonia, depressed mood, sleep disturbances, fatigue, appetite fluctuation, concentration deficit, feelings of failure, and suicidal ideation.
+    \item \textbf{Aggregate Scores and Labels (6 columns)}: Direct summations and pre-assigned text labels (\texttt{Anxiety Value/Label}, \texttt{Stress Value/Label}, \texttt{Depression Value/Label}).
+\end{enumerate}
+
+\section{Exploratory Data Analysis (EDA)}
+Extensive exploratory data analysis was conducted to uncover underlying patterns, correlations, and class balance characteristics.
+
+\subsection{Univariate and Demographic Distributions}
+As illustrated in Fig.~\ref{fig:eda_dist}, students within the 18--22 age bracket comprise the majority of respondents. The target class distribution spans all clinical tiers: Moderately Severe ($n=495$), Severe ($n=488$), Moderate ($n=449$), Mild ($n=404$), and Minimal/None ($n=136$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.74\columnwidth]{eda_class_distribution.png}
+\caption{Distribution of Depression Severity Tiers and Age Brackets.}
+\label{fig:eda_dist}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.74\columnwidth]{eda_demographics_breakdown.png}
+\caption{Bivariate distribution across Gender, Academic Year, CGPA, and Scholarship.}
+\label{fig:eda_demo}
+\end{figure}
+
+Fig.~\ref{fig:eda_demo} highlights several key insights:
+\begin{itemize}
+    \item Students in lower CGPA brackets (Below 2.50 and 2.50--2.99) display a markedly higher proportion of Moderately Severe and Severe depression compared to students with CGPA $\ge 3.50$.
+    \item Students receiving scholarships or tuition waivers exhibit a comparatively higher proportion in the severe depression tiers.
+    \item Third- and fourth-year students show a comparatively higher representation in the more severe depression tiers than first-year students.
+\end{itemize}
+
+\subsection{Correlation Analysis}
+Fig.~\ref{fig:eda_corr} displays the Pearson correlation matrix across the 26 granular psychometric items. Moderate cross-scale correlations are observed among several GAD-7, PSS-10, and PHQ-9 items ($r$ reaching up to approximately $0.63$), indicating positive relationships among the psychological measures.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.74\columnwidth]{eda_correlation_heatmap.png}
+\caption{Pearson correlation heatmap across psychometric survey items.}
+\label{fig:eda_corr}
+\end{figure}
+
+\section{Dataset Pre-processing}
+
+\subsection{Missing Value Imputation and Deduplication}
+\begin{itemize}
+    \item \textbf{Missing Values}: The feature \texttt{2. Gender} contained 6 missing entries ($0.30\%$ of total data). Mode imputation was applied, replacing nulls with the dominant class (\texttt{Male}).
+    \item \textbf{Duplicate Removal}: 5 duplicate survey submissions were identified and dropped, yielding a cleaned dataset of $N = 1,972$ unique instances.
+\end{itemize}
+
+\subsection{Categorical and Ordinal Encoding}
+Demographic categorical attributes were encoded appropriately based on data types. Ordinal features (\texttt{Age}, \texttt{Academic Year}, \texttt{CGPA}) were mapped using explicit dictionaries preserving natural numerical progression. \texttt{Scholarship} was binary encoded ($0/1$). Nominal \texttt{Gender} (Male, Female, Prefer not to say) was one-hot encoded into three binary dummy variables to prevent imposing an artificial ordinal relationship.
+
+\subsection{Target Leakage Prevention and Feature Selection}
+A critical requirement in clinical machine learning is preventing data leakage. Aggregate score columns (\texttt{Depression Value}, \texttt{Anxiety Value}, and \texttt{Stress Value}) directly compute or correlate deterministically with the target label. Retaining \texttt{Depression Value} would trivially inflate model accuracy to 100\% while destroying real-world predictive validity. Consequently, all aggregate score columns and intermediate labels were removed. The final feature matrix $X \in \mathbb{R}^{1972 \times 33}$ retains:
+\begin{itemize}
+    \item 7 Encoded Demographic Attributes (including 3 one-hot columns for Gender)
+    \item 7 GAD-7 Anxiety Scale Items
+    \item 10 PSS-10 Stress Scale Items
+    \item 9 PHQ-9 Depression Scale Items
+\end{itemize}
+
+\subsection{Feature Scaling and Pipeline Integration}
+Because model inputs include differing numerical ranges, $Z$-score standardization was applied using \texttt{StandardScaler}:
+\begin{equation}
+z = \frac{x - \mu}{\sigma}
+\end{equation}
+To prevent data leakage across validation folds, scaling was encapsulated within a \texttt{Pipeline}, ensuring standardization parameters were strictly computed on training folds.
+
+\subsection{Target Construction Limitation}
+The \texttt{Depression\_Tier} target is derived directly from the PHQ-9 assessment, while the 9 individual PHQ-9 questionnaire responses are retained as predictive features. Therefore, the classification task primarily evaluates how accurately the models can reconstruct the depression severity category from its underlying questionnaire responses. The resulting high predictive performance should consequently not be interpreted as independent clinical diagnosis.
+
+\section{Model Training}
+
+\subsection{Supervised Learning Algorithms}
+The dataset was partitioned using stratified train-test splitting (80\% train, $n=1,577$; 20\% test, $n=395$). In addition, 5-fold stratified cross-validation was conducted across the training set to ensure generalization.
+
+We trained six distinct supervised learning architectures:
+\begin{enumerate}
+    \item \textbf{Multinomial Logistic Regression}: Softmax loss minimization with $L_2$ weight regularization:
+    \begin{equation}
+    P(y = c \mid \mathbf{x}) = \frac{e^{\mathbf{w}_c^T \mathbf{x} + b_c}}{\sum_{j=1}^{C} e^{\mathbf{w}_j^T \mathbf{x} + b_j}}
+    \end{equation}
+    \item \textbf{Artificial Neural Network (Multi-Layer Perceptron)}: An input layer ($d=33$), two hidden layers ($h_1=64$, $h_2=32$) with Rectified Linear Unit (ReLU) activations, and a 5-unit Softmax output layer optimized using Adam with early stopping.
+    \item \textbf{Random Forest Classifier}: An ensemble of $B=100$ decorrelated decision trees with max depth 8, utilizing Gini impurity criteria and bootstrap aggregation.
+    \item \textbf{Decision Tree Classifier}: A single classification tree with maximum depth 6 to evaluate baseline hierarchical rule splitting.
+    \item \textbf{$K$-Nearest Neighbors ($K$-NN)}: Non-parametric instance-based classifier operating with $k=5$ and Euclidean distance.
+    \item \textbf{Gaussian Naive Bayes}: Probabilistic classifier modeling conditional feature distributions under conditional independence assumptions.
+\end{enumerate}
+
+\subsection{Unsupervised Learning: $K$-Means Clustering}
+To analyze whether students group into distinct behavioral profiles without supervision, we applied $K$-Means clustering on the standardized feature matrix.
+Candidate cluster counts from $k = 2$ to $8$ were evaluated using the Elbow Method (Within-Cluster Sum of Squares, WCSS) and Silhouette Coefficient:
+\begin{equation}
+\text{WCSS} = \sum_{i=1}^k \sum_{\mathbf{x} \in S_i} \|\mathbf{x} - \boldsymbol{\mu}_i\|^2
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.70\columnwidth]{kmeans_elbow_silhouette.png}
+\caption{Elbow method (WCSS) and Silhouette score analysis in $K$-Means.}
+\label{fig:kmeans_elbow}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.70\columnwidth]{kmeans_cluster_vs_groundtruth.png}
+\caption{Stacked distribution of unsupervised $K$-Means clusters ($k=3$).}
+\label{fig:kmeans_gt}
+\end{figure}
+
+As shown in Fig.~\ref{fig:kmeans_elbow}, the WCSS curve exhibits an elbow at $k=3$, while obtaining a relatively low Silhouette score of 0.1074, indicating substantial overlap among the resulting clusters. As depicted in Fig.~\ref{fig:kmeans_gt}, the resulting 3 clusters show meaningful correspondence with different depression-severity profiles:
+\begin{itemize}
+    \item \textbf{Cluster 1 (Predominantly lower-severity profiles)}: Comprises 97.8\% of Minimal/None and 84.4\% of Mild depression cases.
+    \item \textbf{Cluster 2 (Predominantly moderate-severity profiles)}: Comprises 61.7\% of Moderate and 68.5\% of Moderately Severe cases.
+    \item \textbf{Cluster 0 (Predominantly higher-severity profiles)}: Comprises 82.4\% of Severe depression cases.
+\end{itemize}
+
+\section{Model Evaluation and Comparative Results}
+
+\begin{table}[htbp]
+\caption{Quantitative Performance Across Supervised Models.}
+\label{tab:results}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model} & \textbf{CV Acc (\%)} & \textbf{Test Acc (\%)} & \textbf{Macro Prec} & \textbf{Macro Rec} & \textbf{Macro $F_1$} & \textbf{ROC-AUC} \\
+\midrule
+\textbf{Logistic Regression} & $\mathbf{95.56 \pm 0.83}$ & $\mathbf{97.47}$ & $\mathbf{0.9666}$ & $\mathbf{0.9669}$ & $\mathbf{0.9666}$ & $\mathbf{0.9991}$ \\
+\textbf{Neural Network (MLP)} & $89.28 \pm 1.58$ & $91.65$ & $0.8990$ & $0.8947$ & $0.8964$ & $0.9915$ \\
+\textbf{Random Forest}        & $81.86 \pm 2.19$ & $83.29$ & $0.8400$ & $0.8248$ & $0.8314$ & $0.9757$ \\
+\textbf{$K$-Nearest Neighbors} & $67.53 \pm 2.96$ & $70.89$ & $0.7478$ & $0.6666$ & $0.6716$ & $0.9297$ \\
+\textbf{Decision Tree}        & $68.93 \pm 1.71$ & $69.87$ & $0.7228$ & $0.6938$ & $0.7058$ & $0.9085$ \\
+\textbf{Gaussian Naive Bayes} & $61.38 \pm 1.38$ & $64.05$ & $0.6489$ & $0.6623$ & $0.6225$ & $0.9016$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Quantitative Metrics Comparison}
+Table~\ref{tab:results} summarizes the complete evaluation metrics across all six supervised models.
+\begin{itemize}
+    \item \textbf{Logistic Regression} achieved top performance across all metrics: \textbf{97.47\%} test accuracy, \textbf{0.9669} macro Recall, \textbf{0.9666} macro $F_1$-score, and \textbf{0.9991} macro ROC-AUC, alongside lowest cross-validation variance ($\pm 0.83\%$).
+    \item \textbf{Multi-Layer Perceptron (Neural Network)} demonstrated strong performance with \textbf{91.65\%} test accuracy, \textbf{0.8947} macro Recall, \textbf{0.8964} macro $F_1$, and \textbf{0.9915} ROC-AUC.
+    \item \textbf{Random Forest} achieved solid ensemble performance with \textbf{83.29\%} accuracy and \textbf{0.8314} macro $F_1$.
+    \item \textbf{$K$-NN}, \textbf{Decision Tree}, and \textbf{Gaussian Naive Bayes} achieved \textbf{70.89\%}, \textbf{69.87\%}, and \textbf{64.05\%} test accuracy, respectively.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.74\columnwidth]{confusion_matrices_all_models.png}
+\caption{Confusion matrix heatmaps for all six supervised classification algorithms on the test set.}
+\label{fig:cm_all}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.68\columnwidth]{roc_curves_comparison.png}
+\caption{Multi-class ROC curves comparison across models (One-vs-Rest).}
+\label{fig:roc_comp}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.68\columnwidth]{neural_network_roc_tiers.png}
+\caption{Neural Network (MLP) ROC curves across depression tiers.}
+\label{fig:nn_roc}
+\end{figure}
+
+\subsection{Confusion Matrix and ROC/AUC Analysis}
+Fig.~\ref{fig:cm_all} displays the confusion matrices for all models. Logistic Regression and the Neural Network produce sharp diagonal dominance with minimal off-diagonal misclassifications. Fig.~\ref{fig:roc_comp} and Fig.~\ref{fig:nn_roc} show that Logistic Regression and the Neural Network demonstrate strong discrimination across the depression tiers, with macro ROC-AUC values of 0.9991 and 0.9915, respectively.
+
+\section{Conclusion and Discussion}
+
+\subsection{Best Model Identification}
+Based on cross-validation and test evaluations, \textbf{Multinomial Logistic Regression} emerged as the top-performing model (97.47\% accuracy, 0.9666 Macro $F_1$), closely rivaled by the \textbf{Multi-Layer Perceptron Neural Network} (91.65\% accuracy, 0.8964 Macro $F_1$).
+
+\subsection{Theoretical Reasons Behind Results}
+We believe Logistic Regression and the Neural Network did so well because of several factors:
+\begin{enumerate}
+    \item \textbf{Additive scoring structure}: PHQ-9, GAD-7, and PSS-10 scores are structured around additive cumulative combinations of individual items. Logistic Regression and neural networks are naturally suited to learning weighted additive sums across survey questions.
+    \item \textbf{Regularization and noise immunity}: The $L_2$ penalty in Logistic Regression and early stopping in the MLP prevented the models from memorizing noise in individual survey answers, enabling consistent generalization on unseen data.
+    \item \textbf{Decision Tree depth constraints}: With the selected maximum depth, the Decision Tree may have had difficulty representing the additive relationships among multiple questionnaire items, while deeper trees could increase the risk of overfitting.
+    \item \textbf{Exploratory clustering correspondence}: $K$-Means provided complementary exploratory evidence: the three clusters showed correspondence with different depression-severity profiles, particularly for lower and severe groups. However, the relatively low Silhouette score of 0.1074 indicates substantial cluster overlap, so clustering results should be interpreted as exploratory rather than independent clinical validation.
+\end{enumerate}
+
+\subsection{Future Work}
+Future research directions include deploying this predictive framework as a privacy-preserving web dashboard for university advising centers, integrating longitudinal time-series tracking across semesters, and exploring active learning strategies for continuous survey optimization.
+
+\begin{thebibliography}{00}
+\bibitem{1} P. Pedrelli, M. Nyer, D. A. Yeung, C. Zulauf, and T. Wilens, ``College students: mental health problems and treatment considerations,'' \emph{Academic Psychiatry}, vol. 39, no. 5, pp. 503--511, 2015.
+\bibitem{2} K. Kroenke, R. L. Spitzer, and J. B. Williams, ``The PHQ-9: validity of a brief depression severity measure,'' \emph{Journal of General Internal Medicine}, vol. 16, no. 9, pp. 606--613, 2001.
+\bibitem{3} R. L. Spitzer, K. Kroenke, J. B. Williams, and B. L{\"o}we, ``A brief measure for assessing generalized anxiety disorder: the GAD-7,'' \emph{Archives of Internal Medicine}, vol. 166, no. 10, pp. 1092--1097, 2006.
+\bibitem{4} S. Cohen, T. Kamarck, and R. Mermelstein, ``A global measure of perceived stress,'' \emph{Journal of Health and Social Behavior}, pp. 385--396, 1983.
+\bibitem{5} Y. LeCun, Y. Bengio, and G. Hinton, ``Deep learning,'' \emph{Nature}, vol. 521, no. 7553, pp. 436--444, 2015.
+\bibitem{6} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{Journal of Machine Learning Research}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
